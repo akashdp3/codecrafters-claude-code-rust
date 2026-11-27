@@ -1,11 +1,12 @@
+mod config;
 mod request;
 mod response;
 
 use async_openai::{Client, config::OpenAIConfig};
 use clap::Parser;
 use serde_json::json;
-use std::{env, process};
 
+use config::Config;
 use request::Request;
 use response::Response;
 
@@ -21,22 +22,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
     let args = Args::parse();
 
-    let base_url = env::var("OPENROUTER_BASE_URL")
-        .unwrap_or_else(|_| "https://openrouter.ai/api/v1".to_string());
+    let config = Config::new();
 
-    let api_key = env::var("OPENROUTER_API_KEY").unwrap_or_else(|_| {
-        eprintln!("OPENROUTER_API_KEY is not set");
-        process::exit(1);
-    });
+    let model_config = OpenAIConfig::new()
+        .with_api_base(config.base_url)
+        .with_api_key(config.api_key);
 
-    let config = OpenAIConfig::new()
-        .with_api_base(base_url)
-        .with_api_key(api_key);
+    let client = Client::with_config(model_config);
 
-    let client = Client::with_config(config);
-    let model = env::var("LOCAL_MODEL").unwrap_or("anthropic/claude-haiku-4.5".to_string());
-
-    let request = Request::new(model)
+    let request = Request::new(config.model)
         .with_user_message(args.prompt)
         .with_tool(request::Tool::new(
             "Read",
