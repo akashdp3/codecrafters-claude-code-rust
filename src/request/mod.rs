@@ -1,16 +1,15 @@
 mod message;
-mod tool;
 
 use serde::Serialize;
 
+use crate::tool::ToolDefination;
 use message::Message;
-pub use tool::Tool;
 
 #[derive(Debug, Serialize)]
 pub struct Request {
     messages: Vec<Message>,
     model: String,
-    tools: Vec<Tool>,
+    tools: Vec<ToolDefination>,
 }
 
 impl Request {
@@ -28,14 +27,14 @@ impl Request {
         self
     }
 
-    pub fn with_system_message(mut self, content: String) -> Self {
+    pub fn _with_system_message(mut self, content: String) -> Self {
         self.messages.push(Message::system(content));
 
         self
     }
 
-    pub fn with_tool(mut self, tool: Tool) -> Self {
-        self.tools.push(tool);
+    pub fn with_tools(mut self, tools: Vec<ToolDefination>) -> Self {
+        self.tools = tools;
 
         self
     }

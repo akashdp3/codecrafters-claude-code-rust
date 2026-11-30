@@ -1,16 +1,18 @@
 mod config;
 mod request;
 mod response;
+mod tool;
 
 use std::{fs, path::PathBuf};
 
 use async_openai::{Client, config::OpenAIConfig};
 use clap::Parser;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use config::Config;
 use request::Request;
 use response::Response;
+use tool::{ReadTool, Tool};
 
 #[derive(Parser)]
 #[command(author, version, about)]
@@ -31,23 +33,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_api_key(config.api_key);
 
     let client = Client::with_config(model_config);
+    let tools: Vec<Box<dyn Tool>> = vec![Box::new(ReadTool)];
 
     let request = Request::new(config.model)
-        .with_user_message(args.prompt)
-        .with_tool(request::Tool::new(
-            "Read",
-            "Read and return the contents of a file",
-            json!({
-                "type": "object",
-                "properties": {
-                    "file_path": {
-                    "type": "string",
-                    "description": "The path to the file to read"
-                    }
-                },
-                "required": ["file_path"]
-            }),
-        ));
+        .with_tools(tools.iter().map(|t| t.defination()).collect())
+        .with_user_message(args.prompt);
     let response: Response = client.chat().create_byot(request).await?;
 
     // You can use print statements as follows for debugging, they'll be visible when running tests.
