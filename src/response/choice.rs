@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use serde_json::Value;
 
 use super::Message;
 
@@ -6,4 +7,5 @@ use super::Message;
 pub struct Choice {
     index: usize,
     pub message: Message,
+    pub finish_reason: String,
 }

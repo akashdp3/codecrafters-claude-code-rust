@@ -2,9 +2,11 @@ mod config;
 mod request;
 mod response;
 
+use std::{fs, path::PathBuf};
+
 use async_openai::{Client, config::OpenAIConfig};
 use clap::Parser;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use config::Config;
 use request::Request;
@@ -52,7 +54,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     eprintln!("Logs from your program will appear here!");
 
     if let Some(choice) = response.choices.first() {
-        println!("{}", choice.message.content);
+        if let Some(tool_calls) = &choice.message.tool_calls {
+            for tool_call in tool_calls {
+                // `arguments` is a JSON-encoded string, not an object.
+                if tool_call["function"]["name"] == "Read"
+                    && let Some(raw_args) = tool_call["function"]["arguments"].as_str()
+                    && let Ok(args) = serde_json::from_str::<Value>(raw_args)
+                    && let Some(path) = args["file_path"].as_str()
+                {
+                    let file_path = PathBuf::from(path);
+                    eprintln!("file_path: {:?}", file_path);
+
+                    let file_content = fs::read_to_string(file_path)?;
+                    print!("{}", file_content);
+                }
+            }
+        } else if let Some(content) = &choice.message.content {
+            println!("{}", content);
+        }
     }
 
     Ok(())
