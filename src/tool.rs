@@ -35,4 +35,6 @@ pub trait Tool {
             },
         }
     }
+
+    fn execute(&self, args: Value) -> anyhow::Result<()>;
 }

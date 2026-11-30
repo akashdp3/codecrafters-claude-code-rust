@@ -1,11 +1,16 @@
 use serde::Deserialize;
-use serde_json::Value;
 
 use super::Message;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all(deserialize = "snake_case"))]
+pub enum FinishReason {
+    ToolCalls,
+    Stop,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct Choice {
-    index: usize,
     pub message: Message,
-    pub finish_reason: String,
+    pub finish_reason: FinishReason,
 }
